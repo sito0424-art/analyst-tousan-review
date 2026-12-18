@@ -3,198 +3,242 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>部屋の配置シミュレーター（ヨギボー編）</title>
+<title>部屋の配置シミュレーター（色と大きさを変えられます）</title>
 <style>
   * { box-sizing: border-box; }
-  body { margin: 0; font-family: -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; background: #faf8f4; color: #333; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 8px; }
-  h1 { font-size: 14px; margin: 2px 0 6px; }
-  .room-box { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 4px; max-width: 300px; margin: 0 auto; }
-  svg { width: 100%; height: auto; display: block; touch-action: none; }
-  .controls { margin-top: 8px; display: grid; gap: 6px; }
-  .row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
-  .row .label { font-size: 11px; font-weight: bold; min-width: 64px; color: #555; }
-  button.chip { border: 1px solid #bbb; background: #fff; border-radius: 999px; padding: 4px 8px; font-size: 11px; cursor: pointer; }
-  button.chip.on { background: #333; color: #fff; border-color: #333; }
-  .swatches { display: flex; flex-wrap: wrap; gap: 4px; }
-  .sw { width: 22px; height: 22px; border-radius: 50%; border: 2px solid #fff; box-shadow: 0 0 0 1px #bbb; cursor: pointer; padding: 0; }
-  .sw.on { box-shadow: 0 0 0 2px #333; }
-  .hint { font-size: 10px; color: #777; margin-top: 6px; line-height: 1.5; }
-  .piece { cursor: grab; }
-  .piece.sel .frame { stroke: #e4572e; stroke-width: 0.8; stroke-dasharray: 1.6 1; }
-  text { user-select: none; pointer-events: none; }
+  body { margin: 0; font-family: sans-serif; color: #333; background: transparent; }
+  .wrap { max-width: 560px; margin: 0 auto; padding: 6px 2px; }
+  h1 { font-size: 14px; margin: 0 0 6px; }
+  .row-label { font-size: 12px; color: #666; margin: 7px 0 3px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 5px; }
+  .chip { padding: 5px 10px; border-radius: 999px; border: 1px solid #ccc; background: #fff; color: #333; cursor: pointer; font-size: 12px; }
+  .chip.sel { outline: 3px solid #4a90d9; outline-offset: -1px; font-weight: 700; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 5px; }
+  .sw { width: 21px; height: 21px; border-radius: 50%; cursor: pointer; border: 1px solid #bbb; padding: 0; }
+  .sw.sel { outline: 3px solid #4a90d9; outline-offset: 1px; }
+  .room-box { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 4px; max-width: 300px; margin: 6px auto 0; }
+  #room { position: relative; width: 100%; aspect-ratio: 1.37; overflow: hidden; touch-action: none; font-size: 10px; border-radius: 4px; }
+  .floor { position: absolute; inset: 0; background: #6e4f36; clip-path: polygon(0 14%, 30% 14%, 30% 0, 100% 0, 100% 100%, 0 100%); }
+  .wall-n { position: absolute; top: 14%; left: 0; width: 30%; height: 3px; background: #3a3a3a; }
+  .wall-w { position: absolute; top: 0; left: 30%; width: 3px; height: 14%; background: #3a3a3a; }
+  .area-label { position: absolute; top: 3%; left: 2%; width: 24%; color: #cfc4b8; white-space: nowrap; font-size: 9px; }
+  .door { position: absolute; top: 0; left: 31%; width: 13%; height: 15%; border: 2px dashed rgba(255,255,255,.8); border-top: none; border-left: none; border-bottom-right-radius: 100%; color: #fff; padding: 2px; white-space: nowrap; font-size: 9px; }
+  .fixed { position: absolute; background: #e8e8e8; border: 1px solid #888; color: #444; padding: 2px; overflow: hidden; white-space: nowrap; font-size: 9px; }
+  .win-e { position: absolute; right: 0; width: 3%; height: 9%; background: #dfe9ec; }
+  .curtain { position: absolute; bottom: 0; height: 4.5%; background: #b7c2a9; }
+  .win-label { position: absolute; bottom: 5.5%; color: #fff; white-space: nowrap; font-size: 9px; }
+  .furn { position: absolute; display: flex; align-items: center; justify-content: center; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; overflow: hidden; white-space: nowrap; font-size: 10px; color: #fff; transform: translate(-50%,-50%); }
+  .furn.sel { outline: 3px solid #4a90d9; }
+  #rug { border-radius: 4px; color: #555; align-items: flex-start; justify-content: flex-start; padding: 4px; }
+  #rug.circle { border-radius: 50%; align-items: center; justify-content: center; }
+  #shelf { background: #e8e8e8; border: 1px solid #888; color: #444; }
+  #tv { border-radius: 4px; writing-mode: vertical-rl; }
+  #bench, .chair { background: #7c8b5e; border: 1px solid #5c6b42; border-radius: 3px; }
+  #dining { background: #5c4130; border-radius: 5px; }
+  #sofa { border-radius: 9px; box-shadow: inset 0 5px 0 rgba(255,255,255,.22); }
+  #yogibo { border-radius: 999px; font-weight: 700; box-shadow: 0 3px 8px rgba(0,0,0,.35); text-shadow: 0 1px 2px rgba(0,0,0,.5); }
+  .plant { position: absolute; top: 76%; left: 12%; width: 20px; height: 20px; border-radius: 50%; background: #fff; border: 1px solid #999; color: #666; font-size: 9px; display: flex; align-items: center; justify-content: center; }
+  .btns { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+  .hint { font-size: 11px; color: #666; line-height: 1.5; margin: 6px 0 0; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <h1>部屋の配置シミュレーター（色と大きさを変えられます）</h1>
+
+  <div class="row-label">ヨギボー</div>
+  <div class="chips" id="sizeChips"></div>
+
+  <div class="row-label">ヨギボーの色</div>
+  <div class="swatches" id="yogiboSwatches"></div>
+
   <div class="room-box">
-    <svg id="room" viewBox="0 0 100 100" aria-label="LDK配置図">
-      <!-- 床（北西に段差状の欠け） -->
-      <polygon points="1,16 38,16 38,2 98,2 98,98 1,98" fill="#4a3527"/>
-      <!-- 窓・カーテン（ピスタチオ） -->
-      <g fill="#b7c2a9">
-        <rect x="10" y="95.6" width="26" height="2.6"/>
-        <rect x="58" y="95.6" width="28" height="2.6"/>
-        <rect x="95.6" y="58" width="2.6" height="24"/>
-      </g>
-      <!-- 固定部分（明グレー） -->
-      <g fill="#d8d5cf" stroke="#b9b5ad" stroke-width="0.3">
-        <rect x="41" y="2.5" width="13" height="9"/>
-        <rect x="56" y="2.5" width="11" height="9"/>
-        <rect x="69" y="2.5" width="27" height="9"/>
-        <rect x="64" y="26" width="28" height="9"/>
-      </g>
-      <g font-size="2.6" fill="#555" text-anchor="middle">
-        <text x="47.5" y="8">パントリー</text>
-        <text x="61.5" y="8">冷蔵庫</text>
-        <text x="82.5" y="8">キッチン棚</text>
-        <text x="78" y="32">キッチンカウンター</text>
-      </g>
-      <!-- ドア（蝶番は西側、部屋側へ南向きに開く） -->
-      <line x1="29" y1="16" x2="29" y2="25" stroke="#d8d5cf" stroke-width="0.8"/>
-      <path d="M29 25 A9 9 0 0 1 38 16" fill="none" stroke="#d8d5cf" stroke-width="0.3" stroke-dasharray="1 1"/>
-      <text x="33.5" y="29.5" font-size="2.6" fill="#ccc" text-anchor="middle">ドア</text>
-      <g id="pieces"></g>
-    </svg>
-  </div>
-  <div class="controls">
-    <div class="row"><span class="label">ヨギボー</span><span id="yogi-sizes"></span></div>
-    <div class="row"><span class="label">ヨギボーの色</span><span class="swatches" id="yogi-colors"></span></div>
-    <div class="row"><span class="label">ラグ</span><span id="rug-btns"></span></div>
-    <div class="row"><span class="label">ラグの色</span><span class="swatches" id="rug-colors"></span></div>
-    <div class="row"><span class="label">ソファの色</span><span class="swatches" id="sofa-colors"></span></div>
-    <div class="row"><span class="label">テレビ台の色</span><span class="swatches" id="tv-colors"></span></div>
-    <div class="row"><span class="label">操作</span>
-      <button class="chip" id="rotate">選択中を90°回転</button>
-      <button class="chip" id="reset">最初の配置に戻す</button>
+    <div id="room">
+      <div class="floor"></div>
+      <div class="wall-n"></div>
+      <div class="wall-w"></div>
+      <div class="area-label">浴室・ホール側</div>
+      <div class="door">ドア</div>
+      <div class="fixed" style="top:0;left:45%;width:11%;height:14%;">パントリー</div>
+      <div class="fixed" style="top:0;left:56%;width:15%;height:14%;">冷蔵庫</div>
+      <div class="fixed" style="top:0;left:71%;width:29%;height:14%;">キッチン棚</div>
+      <div class="fixed" style="top:32%;left:55%;width:45%;height:15%;border-width:2px;padding:3px;">カウンター（シンク／コンロ）</div>
+      <div class="win-e" style="top:36%;"></div>
+      <div class="win-e" style="top:68%;"></div>
+      <div class="curtain" style="left:17%;width:23%;"></div>
+      <div class="curtain" style="left:63%;width:23%;"></div>
+      <div class="win-label" style="left:18%;">窓</div>
+      <div class="win-label" style="left:64%;">窓</div>
+      <div class="furn" id="rug">ラグ</div>
+      <div class="furn" id="shelf">棚</div>
+      <div class="furn" id="tv">TV台</div>
+      <div class="furn" id="bench">ベンチ</div>
+      <div class="furn" id="dining">ダイニング</div>
+      <div class="furn chair" id="chair1">椅子</div>
+      <div class="furn chair" id="chair2">椅子</div>
+      <div class="furn" id="sofa">ソファ</div>
+      <div class="furn" id="yogibo">Yogibo</div>
+      <div class="plant">P</div>
     </div>
   </div>
-  <p class="hint">家具はドラッグで動かせます。窓（南と東）の帯はピスタチオのカーテンです。初期配置は実際に決めたときの配置（Lite Premium／アンバーゴールド、縦向き）です。</p>
+
+  <div class="row-label">ラグ</div>
+  <div class="chips" id="rugChips"></div>
+  <div class="row-label">ラグの色</div>
+  <div class="swatches" id="rugSwatches"></div>
+
+  <div class="row-label">ソファの色</div>
+  <div class="swatches" id="sofaSwatches"></div>
+
+  <div class="row-label">テレビ台の色</div>
+  <div class="swatches" id="tvSwatches"></div>
+
+  <div class="btns">
+    <button class="chip" id="rotBtn" type="button">選択中を90°回転</button>
+    <button class="chip" id="resetBtn" type="button">最初の配置に戻す</button>
+  </div>
+
+  <p class="hint">家具はドラッグで動かせます。南の窓の帯はピスタチオのカーテンです。初期配置は実際に決めたときの配置（Lite Premium／アンバーゴールド、縦向き）です。</p>
 </div>
+
 <script>
-const state = {
-  yogiSize: 'lite', yogiColor: '#e8a812',
-  rugShape: 'square', rugColor: '#b7c2a9',
-  sofaColor: '#7d6752', tvColor: '#f0ede6',
-  sel: null
+var YOGIBO_COLORS = [
+  ["olive","オリーブグリーン","#6f7458"],["amber","アンバーゴールド","#e8a812"],["darkmint","ダークミント","#2e6f6a"],
+  ["darkgrey","ダークグレー","#4b4e50"],["wine","ワインレッド","#722f37"],["camel","キャメル","#c2a173"],
+  ["lightgrey","ライトグレー","#c9c2b4"],["navy","ネイビーブルー","#2e3a52"],["dustypink","ダスティピンク","#bd8385"],
+  ["lime","ライムグリーン","#a9b545"],["green","グリーン","#6f9a4e"],["carrot","キャロット","#dd6a35"],
+  ["orange","オレンジ","#e07f24"],["choco","チョコレートブラウン","#5d4130"],["black","ブラック","#262626"],
+  ["pistachio","ピスタチオ","#b7c2a9"],["cream","クリームホワイト","#eee4cf"],["aqua","アクアブルー","#3d7ca3"],
+  ["paleblue","ペールブルー","#aec9df"],["mint","ミント","#a9dfc2"],["lavender","ラベンダー","#c2b1d4"],
+  ["purple","パープル","#7b4f90"],["flamingo","フラミンゴ","#e58a76"],["pink","ピンク","#f0c2cc"],
+  ["yellow","イエロー","#eec84f"],["red","レッド","#bf2f33"],["deeppurple","ディープパープル","#4c2f60"]
+];
+var RUG_COLORS = [
+  ["rgrey","ライトグレー","#c9c9c9"],["rgreige","グレージュ","#b8ab9c"],["rivory","アイボリー","#ece5d5"],
+  ["rpistachio","ピスタチオ","#b7c2a9"],["rolive","オリーブ","#6f7458"],["rcharcoal","チャコール","#4a4a4a"],
+  ["rnavy","ネイビー","#2e3a52"],["rbrown","ブラウン","#7d5a40"],["rbeige","ベージュ","#d3bd96"],["rterracotta","テラコッタ","#b96a4b"]
+];
+var SOFA_COLORS = [
+  ["sbrown","ブラウン","#7d6752"],["sdarkbrown","ダークブラウン","#5c4130"],["slightbrown","ライトブラウン","#a0805e"],
+  ["sgrey","グレー","#8a8d90"],["sdarkgrey","ダークグレー","#4b4e50"],["sbeige","ベージュ","#cbb694"],
+  ["sivory","アイボリー","#ece5d5"],["solive","オリーブ","#6f7458"],["snavy","ネイビー","#2e3a52"],["sblack","ブラック","#262626"]
+];
+var TV_COLORS = [
+  ["twood","ライトウッド","#c8a87e"],["toak","オーク","#a97e4f"],["twalnut","ウォールナット","#6e4f36"],
+  ["tdark","ダークブラウン","#4a3220"],["twhite","ホワイト","#f0ede6"],["tblack","ブラック","#262626"],["tgrey","グレー","#8a8d90"]
+];
+var SIZES = [
+  ["max","Max Premium",36,19],
+  ["lite","Lite Premium",28,15],
+  ["mini","Mini",21,11.5]
+];
+var SIZES_PX = { rug:[40,55], shelf:[24,8], tv:[7,38], bench:[22,6], dining:[30,20], chair1:[8,11], chair2:[8,11], sofa:[33,20] };
+var DEF_POS = {
+  rug:{x:30.1,y:59.0,r:0}, shelf:{x:12.4,y:19.3,r:0}, tv:{x:5.0,y:58.3,r:0},
+  bench:{x:79.3,y:51.4,r:0}, dining:{x:79.9,y:65.7,r:0},
+  chair1:{x:70.0,y:83.0,r:0}, chair2:{x:89.1,y:82.3,r:0},
+  sofa:{x:29.9,y:86.1,r:0}, yogibo:{x:47.0,y:53.0,r:90}
 };
-// サイズは実寸比（1% ≒ 4cm）。Lite 135×65cm = 33.5×16
-const YOGI_SIZES = { max: [42, 17, 'Max'], lite: [33.5, 16, 'Lite'], mini: [24, 16, 'Mini'] };
-const YOGI_COLORS = [
-  ['アンバーゴールド', '#e8a812'], ['オリーブグリーン', '#556b2f'], ['ダークミント', '#2e6f5e'],
-  ['ワインレッド', '#722f37'], ['ピスタチオ', '#b7c2a9'], ['ライトグレー', '#c9c9c9'],
-  ['オフホワイト', '#f2efe9'], ['ネイビー', '#26355d'], ['ダークグレー', '#4a4a4a'],
-  ['ブラック', '#1c1c1c'], ['キャメル', '#c19a5b'], ['スカイブルー', '#7fb3d5']
-];
-const RUG_COLORS = [['ピスタチオ', '#b7c2a9'], ['グレージュ', '#c2b6a4'], ['ライトグレー', '#cfcfcf'], ['ホワイト', '#f4f2ec']];
-const SOFA_COLORS = [['ブラウン', '#7d6752'], ['ダークブラウン', '#4f3a28'], ['グレー', '#8a8a8a'], ['ホワイト', '#f0ede6']];
-const TV_COLORS = [['ホワイト', '#f0ede6'], ['ブラウン', '#7d6752'], ['ブラック', '#262626']];
+var state = {
+  size: "lite", color: "amber", rugColor: "rpistachio", sofaColor: "sbrown", tvColor: "twhite",
+  rugOn: true, rugShape: "square", sel: "yogibo",
+  pos: JSON.parse(JSON.stringify(DEF_POS))
+};
+var room = document.getElementById("room");
+var els = {};
+["rug","shelf","tv","bench","dining","chair1","chair2","sofa","yogibo"].forEach(function(id){ els[id] = document.getElementById(id); });
 
-// 中心座標%・大きさ%（元のシミュレーターの保存配置＝パターンB）
-const initial = [
-  { id: 'rug',  name: 'ラグ', x: 30.1, y: 59.0, r: 0, w: 34, h: 46 },
-  { id: 'shelf', name: '棚', x: 12.4, y: 19.3, r: 0, w: 22, h: 6.5, color: '#d8d5cf' },
-  { id: 'tv',   name: 'TV台', x: 5.0, y: 58.3, r: 0, w: 6, h: 27, dyn: 'tv' },
-  { id: 'bench', name: 'ベンチ', x: 79.3, y: 51.4, r: 0, w: 24, h: 7, color: '#476b4f' },
-  { id: 'dining', name: 'ダイニング', x: 79.9, y: 65.7, r: 0, w: 30, h: 20, color: '#3a2a1e' },
-  { id: 'chair1', name: '椅子', x: 70.0, y: 83.0, r: 0, w: 8, h: 10, color: '#476b4f' },
-  { id: 'chair2', name: '椅子', x: 89.1, y: 82.3, r: 0, w: 8, h: 10, color: '#476b4f' },
-  { id: 'sofa', name: 'ソファ', x: 29.9, y: 86.1, r: 0, w: 31, h: 12, dyn: 'sofa' },
-  { id: 'yogi', name: 'ヨギボー', x: 47.0, y: 53.0, r: 90, dyn: 'yogi' }
-];
-let pieces = JSON.parse(JSON.stringify(initial));
-
-const svg = document.getElementById('room');
-const g = document.getElementById('pieces');
-const NS = 'http://www.w3.org/2000/svg';
-function el(tag, attrs) { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); return e; }
-
-function pieceSize(p) {
-  if (p.id === 'rug') return [p.w, p.h];
-  if (p.dyn === 'yogi') { const s = YOGI_SIZES[state.yogiSize]; return [s[0], s[1]]; }
-  return [p.w, p.h];
+function find(list, key){ for (var i=0;i<list.length;i++) if (list[i][0]===key) return list[i]; return list[0]; }
+function sizeOf(id){
+  if (id === "yogibo") { var s = find(SIZES, state.size); return [s[2], s[3]]; }
+  return SIZES_PX[id];
 }
-function pieceColor(p) {
-  if (p.id === 'rug') return state.rugColor;
-  if (p.dyn === 'yogi') return state.yogiColor;
-  if (p.dyn === 'sofa') return state.sofaColor;
-  if (p.dyn === 'tv') return state.tvColor;
-  return p.color;
-}
-function render() {
-  g.innerHTML = '';
-  for (const p of pieces) {
-    const [w, h] = pieceSize(p);
-    const grp = el('g', { class: 'piece' + (state.sel === p.id ? ' sel' : ''), transform: `translate(${p.x} ${p.y}) rotate(${p.r})`, 'data-id': p.id });
-    if (p.id === 'rug' && state.rugShape === 'round') {
-      grp.appendChild(el('ellipse', { class: 'frame', cx: 0, cy: 0, rx: w / 2, ry: h / 2, fill: pieceColor(p), stroke: '#00000022', 'stroke-width': 0.3 }));
-    } else {
-      grp.appendChild(el('rect', { class: 'frame', x: -w / 2, y: -h / 2, width: w, height: h, rx: p.dyn === 'yogi' ? 6 : 1, fill: pieceColor(p), stroke: '#00000022', 'stroke-width': 0.3 }));
-    }
-    const t = el('text', { x: 0, y: 1, 'text-anchor': 'middle', 'font-size': 2.8, fill: '#222', 'font-weight': 'bold' });
-    t.textContent = p.name;
-    grp.appendChild(t);
-    g.appendChild(grp);
-  }
-}
-let drag = null;
-svg.addEventListener('pointerdown', e => {
-  const grp = e.target.closest('.piece'); if (!grp) return;
-  const p = pieces.find(q => q.id === grp.dataset.id);
-  state.sel = p.id;
-  const pt = svgPt(e);
-  drag = { p, dx: p.x - pt.x, dy: p.y - pt.y };
-  svg.setPointerCapture(e.pointerId);
-  render();
-});
-svg.addEventListener('pointermove', e => {
-  if (!drag) return;
-  const pt = svgPt(e);
-  drag.p.x = Math.min(97, Math.max(3, pt.x + drag.dx));
-  drag.p.y = Math.min(97, Math.max(3, pt.y + drag.dy));
-  render();
-});
-svg.addEventListener('pointerup', () => drag = null);
-function svgPt(e) { const r = svg.getBoundingClientRect(); return { x: (e.clientX - r.left) / r.width * 100, y: (e.clientY - r.top) / r.height * 100 }; }
-
-function chips(container, items, current, fn) {
-  const c = document.getElementById(container); c.innerHTML = '';
-  for (const [val, label] of items) {
-    const b = document.createElement('button');
-    b.className = 'chip' + (val === current ? ' on' : ''); b.textContent = label;
-    b.onclick = () => { fn(val); render(); buildControls(); };
-    c.appendChild(b);
-  }
-}
-function swatches(container, items, current, fn) {
-  const c = document.getElementById(container); c.innerHTML = '';
-  for (const [name, hex] of items) {
-    const b = document.createElement('button');
-    b.className = 'sw' + (hex === current ? ' on' : ''); b.style.background = hex; b.title = name;
-    b.onclick = () => { fn(hex); render(); buildControls(); };
-    c.appendChild(b);
-  }
-}
-function buildControls() {
-  chips('yogi-sizes', Object.entries(YOGI_SIZES).map(([k, v]) => [k, v[2]]), state.yogiSize, v => state.yogiSize = v);
-  swatches('yogi-colors', YOGI_COLORS, state.yogiColor, v => state.yogiColor = v);
-  chips('rug-btns', [['square', '四角'], ['round', '円形'], ['none', 'なし']], state.rugShape, v => {
-    state.rugShape = v;
-    const rug = pieces.find(p => p.id === 'rug');
-    if (v === 'none') pieces = pieces.filter(p => p.id !== 'rug');
-    else if (!rug) pieces.unshift(JSON.parse(JSON.stringify(initial[0])));
+function buildChips(boxId, items, key, cb){
+  var box = document.getElementById(boxId); box.innerHTML = "";
+  items.forEach(function(it){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip" + (state[key] === it[0] ? " sel" : "");
+    b.textContent = it[1];
+    b.addEventListener("click", function(){ state[key] = it[0]; if (cb) cb(it[0]); render(); });
+    box.appendChild(b);
   });
-  swatches('rug-colors', RUG_COLORS, state.rugColor, v => state.rugColor = v);
-  swatches('sofa-colors', SOFA_COLORS, state.sofaColor, v => state.sofaColor = v);
-  swatches('tv-colors', TV_COLORS, state.tvColor, v => state.tvColor = v);
 }
-document.getElementById('rotate').onclick = () => {
-  const p = pieces.find(q => q.id === state.sel); if (!p) return;
-  p.r = (p.r + 90) % 360; render();
-};
-document.getElementById('reset').onclick = () => { pieces = JSON.parse(JSON.stringify(initial)); state.sel = null; render(); };
-buildControls(); render();
+function buildSwatches(boxId, list, key){
+  var box = document.getElementById(boxId); box.innerHTML = "";
+  list.forEach(function(c){
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "sw" + (state[key] === c[0] ? " sel" : "");
+    b.style.background = c[2]; b.title = c[1]; b.setAttribute("aria-label", c[1]);
+    b.addEventListener("click", function(){ state[key] = c[0]; render(); });
+    box.appendChild(b);
+  });
+}
+function render(){
+  Object.keys(els).forEach(function(id){
+    var e = els[id], p = state.pos[id], wh = sizeOf(id);
+    e.style.width = wh[0] + "%"; e.style.height = wh[1] + "%";
+    e.style.left = p.x + "%"; e.style.top = p.y + "%";
+    e.style.transform = "translate(-50%,-50%) rotate(" + p.r + "deg)";
+    e.className = e.className.replace(/ sel/g, "") + (state.sel === id ? " sel" : "");
+  });
+  els.yogibo.style.background = find(YOGIBO_COLORS, state.color)[2];
+  var rc = find(RUG_COLORS, state.rugColor);
+  els.rug.style.background = rc[2];
+  els.rug.style.display = state.rugOn ? "flex" : "none";
+  els.rug.className = "furn" + (state.rugShape === "circle" ? " circle" : "") + (state.sel === "rug" ? " sel" : "");
+  var sc = find(SOFA_COLORS, state.sofaColor);
+  els.sofa.style.background = sc[2];
+  els.sofa.style.color = (sc[0] === "sivory" || sc[0] === "sbeige") ? "#555" : "#fff";
+  var tc = find(TV_COLORS, state.tvColor);
+  els.tv.style.background = tc[2];
+  els.tv.style.color = (tc[0] === "twhite" || tc[0] === "twood") ? "#555" : "#fff";
+  buildChips("sizeChips", SIZES, "size");
+  buildSwatches("yogiboSwatches", YOGIBO_COLORS, "color");
+  buildSwatches("rugSwatches", RUG_COLORS, "rugColor");
+  buildSwatches("sofaSwatches", SOFA_COLORS, "sofaColor");
+  buildSwatches("tvSwatches", TV_COLORS, "tvColor");
+  var rugBox = document.getElementById("rugChips"); rugBox.innerHTML = "";
+  [["on","あり",true],["off","なし",false],["square","四角","square"],["circle","円","circle"]].forEach(function(it){
+    var active = it[2] === true ? state.rugOn : (it[2] === false ? !state.rugOn : state.rugShape === it[2]);
+    var b = document.createElement("button");
+    b.type = "button"; b.className = "chip" + (active ? " sel" : "");
+    b.textContent = (it[0] === "on" || it[0] === "off" ? "ラグ：" : "形：") + it[1];
+    b.addEventListener("click", function(){
+      if (it[0] === "on") state.rugOn = true;
+      else if (it[0] === "off") state.rugOn = false;
+      else state.rugShape = it[2];
+      render();
+    });
+    rugBox.appendChild(b);
+  });
+}
+Object.keys(els).forEach(function(id){
+  var e = els[id], drag = null;
+  e.addEventListener("pointerdown", function(ev){
+    state.sel = id;
+    drag = { dx: ev.clientX, dy: ev.clientY, x: state.pos[id].x, y: state.pos[id].y };
+    e.setPointerCapture(ev.pointerId); render();
+  });
+  e.addEventListener("pointermove", function(ev){
+    if (!drag) return;
+    var r = room.getBoundingClientRect();
+    state.pos[id].x = Math.min(96, Math.max(4, drag.x + (ev.clientX - drag.dx) / r.width * 100));
+    state.pos[id].y = Math.min(95, Math.max(5, drag.y + (ev.clientY - drag.dy) / r.height * 100));
+    e.style.left = state.pos[id].x + "%"; e.style.top = state.pos[id].y + "%";
+  });
+  e.addEventListener("pointerup", function(){ drag = null; });
+});
+document.getElementById("rotBtn").addEventListener("click", function(){
+  var p = state.pos[state.sel]; p.r = (p.r + 90) % 360; render();
+});
+document.getElementById("resetBtn").addEventListener("click", function(){
+  state.pos = JSON.parse(JSON.stringify(DEF_POS));
+  state.size = "lite"; state.color = "amber"; state.rugColor = "rpistachio";
+  state.sofaColor = "sbrown"; state.tvColor = "twhite";
+  state.rugOn = true; state.rugShape = "square"; state.sel = "yogibo";
+  render();
+});
+render();
 </script>
 </body>
 </html>

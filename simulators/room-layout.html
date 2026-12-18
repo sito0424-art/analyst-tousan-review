@@ -24,9 +24,7 @@
   .area-label { position: absolute; top: 3%; left: 2%; width: 24%; color: #cfc4b8; white-space: nowrap; font-size: 9px; }
   .door { position: absolute; top: 0; left: 31%; width: 13%; height: 15%; border: 2px dashed rgba(255,255,255,.8); border-top: none; border-left: none; border-bottom-right-radius: 100%; color: #fff; padding: 2px; white-space: nowrap; font-size: 9px; }
   .fixed { position: absolute; background: #e8e8e8; border: 1px solid #888; color: #444; padding: 2px; overflow: hidden; white-space: nowrap; font-size: 9px; }
-  .win-e { position: absolute; right: 0; width: 3%; height: 9%; background: #dfe9ec; }
-  .curtain { position: absolute; bottom: 0; height: 4.5%; background: #b7c2a9; }
-  .win-label { position: absolute; bottom: 5.5%; color: #fff; white-space: nowrap; font-size: 9px; }
+  .curtain { position: absolute; bottom: 0; height: 4.5%; background: #b7c2a9; color: #44503c; font-size: 9px; display: flex; align-items: center; justify-content: center; white-space: nowrap; overflow: hidden; }
   .furn { position: absolute; display: flex; align-items: center; justify-content: center; cursor: grab; user-select: none; -webkit-user-select: none; touch-action: none; overflow: hidden; white-space: nowrap; font-size: 10px; color: #fff; transform: translate(-50%,-50%); }
   .furn.sel { outline: 3px solid #4a90d9; }
   #rug { border-radius: 4px; color: #555; align-items: flex-start; justify-content: flex-start; padding: 4px; }
@@ -57,12 +55,8 @@
       <div class="fixed" style="top:0;left:56%;width:15%;height:14%;">冷蔵庫</div>
       <div class="fixed" style="top:0;left:71%;width:29%;height:14%;">キッチン棚</div>
       <div class="fixed" style="top:32%;left:55%;width:45%;height:15%;border-width:2px;padding:3px;">カウンター（シンク／コンロ）</div>
-      <div class="win-e" style="top:19%;height:10%;"></div>
-      <div class="win-e" style="top:68%;"></div>
-      <div class="curtain" style="left:17%;width:23%;"></div>
-      <div class="curtain" style="left:63%;width:23%;"></div>
-      <div class="win-label" style="left:18%;">窓</div>
-      <div class="win-label" style="left:64%;">窓</div>
+      <div class="curtain" style="left:17%;width:23%;">カーテン</div>
+      <div class="curtain" style="left:63%;width:23%;">カーテン</div>
       <div class="furn" id="rug">ラグ</div>
       <div class="furn" id="shelf">棚</div>
       <div class="furn" id="tv">TV台</div>
